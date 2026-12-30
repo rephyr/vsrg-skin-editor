@@ -1,0 +1,21 @@
+{
+  "name": "vsrg-skin-editor",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "node --no-warnings --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/maple-mono": "^6.0.1",
+    "fengari": "^0.1.5",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
