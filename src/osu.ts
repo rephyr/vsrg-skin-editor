@@ -176,7 +176,7 @@ export async function writeOsu(skin: Skin): Promise<Files> {
   }
   for (const [part, key, file] of [["hit", "LightingN", "hit"], ["holding", "LightingL", "holding"]] as const) if (need(part)) {
     const frames = skin.parts[part][0] ?? [], imgs = frames.map((_, f) => shown(skin, part, 0, f));
-    if (!imgs.some(Boolean)) { say[key] = await empty(); continue; }
+    if (!imgs.some(Boolean) || !sameFlash(skin, part)) { say[key] = await empty(); continue; }
     // osu! puts the middle of the flash on HitPosition, which is lower than the middle of the arrow
     const drop = (osuHit(L, noteH) - L.recY) * unit, k = (30 / 64) * PX; // units -> osu! pixels at this column width
     const put = imgs.map((i) => i && { ...i, y: i.y - drop }), W = Math.max(...put.map((i) => (i ? reach(i)[0] : 0))) * 2, T = Math.max(...put.map((i) => (i ? reach(i)[1] : 0))) * 2;
@@ -221,6 +221,12 @@ export async function writeOsu(skin: Skin): Promise<Files> {
   return out;
 }
 
+/** osu! has one flash for all columns, so arrow shaped ones that point four ways can't be used. */
+function sameFlash(skin: Skin, part: "hit" | "holding"): boolean {
+  const look = [0, 1, 2, 3].map((c) => { const i = shown(skin, part, c); return i ? cell(i, 128, 128, 1).toDataURL() : ""; });
+  return look.every((l) => l === look[0]);
+}
+
 /** osu! always draws the body up to the middle of the end. If the end must not lie on the body, it moves out by its own length. */
 function endFor(skin: Skin, col: number): Img | null {
   const i = shown(skin, "tail", col);
@@ -234,6 +240,8 @@ export function osuLosses(skin: Skin): Skin["left"] {
   if (snaps) out.push({ what: "Snap colours", why: "osu! has one arrow picture per column. Pick which colour each column gets, below." });
   const body = shown(skin, "body", 0);
   if (skin.from === "etterna" && body && !plain(body.c)) out.push({ what: "Pattern on holds", why: "It becomes straight lines, because osu!lazer stretches the picture along the hold. Replace the picture under Hold body if you want a solid bar." });
+  const flash = (["hit", "holding"] as const).filter((p) => !sameFlash(skin, p));
+  if (flash.length) out.push({ what: flash.length > 1 ? "Hit and hold flashes" : flash[0] === "hit" ? "Hit flash" : "Hold flash", why: "osu! has one picture for all columns, and here every column has its own. Use one round picture for all columns to get it back." });
   const end = shown(skin, "tail", 0), longer = end && skin.bareEnds ? Math.max(0, end.y + end.h / 2) : 0;
   if (longer > 1) out.push({ what: "Exact hold ends", why: `osu! draws the body up to the middle of the end, so holds look ${round(((longer * skin.layout.size) / 64 / skin.layout.speed) * 1000)} ms longer than in Etterna. The timing is the same.` });
   const wide = (["note", "receptor", "pressed"] as const).filter((p) => skin.parts[p].some((_, c) => { const i = shown(skin, p, c, skin.osuSnap[c]); return i && reach(i)[0] > 32.6; }));
